@@ -32,7 +32,7 @@ t.path.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>t.path.lineTo(p[0],p[1]));t.pa
 for(let i=-44;i<=60;i++){const q=pos(i,d.w/2+36,t);i==-44?t.pit.moveTo(q[0],q[1]):t.pit.lineTo(q[0],q[1])}
 let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});t.bb=[x0-60,y0-60,x1-x0+120,y1-y0+120];return t}
 let S='setup',sel={t:0,l:1,m:1,d:1,e:1,n:0},T,L=5,cars=[],P,clock=0,wet=0,rainT=0,nextW=0,fast=1e9,msgs=[],menu='',menuT=0,camI=0,cam={x:0,y:0},paused=false,order=[];
-function msg(s,c='#fff',t=3.2){msgs.push({t,s,c});if(msgs.length>3)msgs.shift()}
+function msg(s,c='#fff',t=3.2){if(/^(SAFETY CAR|YELLOW FLAG|GREEN FLAG|RAIN|TRACK DRYING|OUT OF FUEL|PITS MISSED|CHEQUERED|PIT STOP|GO GO)/.test(s))speak(s);msgs.push({t,s,c});if(msgs.length>3)msgs.shift()}
 const DIFF=[{n:'ROOKIE',lo:.84,sp:.08,er:2.2},{n:'PRO',lo:.9,sp:.085,er:1.2},{n:'LEGEND',lo:.965,sp:.04,er:.5}],POINTS=[25,18,15,12,10,8,6,4,2,1],SCV=140,
 MODES=['PRACTICE \u2014 solo, chase your ghost lap','RACE vs 11 bots','WEEKEND \u2014 qualifying, then the race','CHAMPIONSHIP \u2014 3 rounds, points','DAILY CHALLENGE \u2014 same race for everyone','CAREER \u2014 teams, sponsors, seasons, upgrades','ONLINE \u2014 12-player race, party code or quick match'],
 GAR=[{k:'wing',n:'WING LEVEL',lo:1,hi:5,t:'1 = fastest on straights \u00b7 5 = most grip in corners'},{k:'gear',n:'GEARING',lo:-2,hi:2,t:'-2 = short, best acceleration \u00b7 +2 = long, best top speed'},{k:'bias',n:'BRAKE BIAS (% front)',lo:48,hi:62,t:'Best near 56% when dry \u2014 go a little lower when it rains'}];
@@ -41,11 +41,11 @@ const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))
 mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},
 skill=n=>FL.sk[n]||(FL.sk[n]=DIFF[sel.d].lo+RS()*DIFF[sel.d].sp+(FL.m==5?Math.min(.06,(CR.season-1)*.012)+TEAMS[bt(n)].r:0));
 (ls('apexTracks')||[]).forEach(d=>{if(!valid(d))TR.push(d)});Object.assign(su,ls('apexSetup')||{});
-const cfg=Object.assign({voice:true},ls('apexSet')||{});let setSel=0,tut=null;
-const SETS=[['Voice commands (0 key)',()=>cfg.voice,()=>{cfg.voice=!cfg.voice;ls('apexSet',cfg);if(!cfg.voice&&vr)vr.abort()}],['Sound',()=>snd,()=>{snd=!snd}],['Beginner help',()=>help,()=>{help=!help}]];
+const cfg=Object.assign({voice:true,radio:true},ls('apexSet')||{});let setSel=0,tut=null;
+const SETS=[['Voice commands (0 key)',()=>cfg.voice,()=>{cfg.voice=!cfg.voice;ls('apexSet',cfg);if(!cfg.voice&&vr)vr.abort()}],['Engineer radio voice',()=>cfg.radio,()=>{cfg.radio=!cfg.radio;ls('apexSet',cfg)}],['Sound',()=>snd,()=>{snd=!snd}],['Beginner help',()=>help,()=>{help=!help}]];
 function drawSettings(){g.fillStyle='#0b0d12';g.fillRect(0,0,W,H);const x=Math.max(30,W/2-220);tx('SETTINGS',x,90,36,'#fff','left',1);
 SETS.forEach(([n,get],i)=>tx((i==setSel?'\u25b6 ':'   ')+n+':  '+(get()?'ON':'OFF'),x,150+i*36,18,i==setSel?'#ffd60a':'#8a93a6','left',1));
-tx('\u2191\u2193 choose \u00b7 ENTER toggle \u00b7 ESC back'+(cfg.voice?'':' \u00b7 with voice off, 0 opens the menu'),x,290,13,'#7df9ff')}
+tx('\u2191\u2193 choose \u00b7 ENTER toggle \u00b7 ESC back'+(cfg.voice?'':' \u00b7 with voice off, 0 opens the menu'),x,326,13,'#7df9ff')}
 const TUT=[['Hold W or \u2191 to accelerate',()=>P.v>150],['Brake with S or \u2193 until you are slow',()=>P.v<40],
 ['Steer both left and right while moving (A/D)',t=>{if(P.v>30&&P.st>.5)t.r=1;if(P.v>30&&P.st<-.5)t.l=1;return t.l&&t.r}],
 ['Press V to change the camera',t=>{t.cam??=camI;return camI!=t.cam}],
@@ -58,6 +58,7 @@ tx(done?'TUTORIAL':'TUTORIAL '+(tut.i+1)+'/'+TUT.length+'  \u00b7  ENTER to skip
 const INK=['#e10600','#ffffff','#111318','#ffd60a','#2c5fd3','#32d74b','#ff8000','#b57cff','#27f4d2','#ff87bc'],PAT=['Horizontal stripes','Vertical stripes','Cross','Diagonal','Circle','Chequered','Chevron'];
 const prof=Object.assign({name:'Driver',abbr:'DRV',p:0,c:[0,1,4]},ls('apexProfile')||{});let prRow=0;
 const myFlag=()=>({p:prof.p,c:prof.c.map(i=>INK[i])}),teamFlag=i=>({p:(i*2+1)%7,c:[TEAMS[i].c,'#ffffff','#111318']});
+const rivalFlag=i=>({p:(i*3+2)%7,c:[INK[i%10],INK[(i+3)%10],INK[(i+7)%10]]}),peerFlag=f=>f&&Array.isArray(f.c)?{p:(f.p|0)%7,c:[0,1,2].map(i=>INK[f.c[i]]||INK[i])}:null;
 function drawFlag(x,f,X,Y,w,h){const[a,b,c]=f.c,R=(col,px,py,pw,ph)=>{x.fillStyle=col;x.fillRect(X+px*w,Y+py*h,pw*w,ph*h)},poly=(col,pts)=>{x.fillStyle=col;x.beginPath();pts.forEach(([px,py],i)=>x[i?'lineTo':'moveTo'](X+px*w,Y+py*h));x.fill()};R(a,0,0,1,1);
 if(f.p==0){R(b,0,1/3,1,1/3);R(c,0,2/3,1,1/3)}if(f.p==1){R(b,1/3,0,1/3,1);R(c,2/3,0,1/3,1)}if(f.p==2){R(b,.26,0,.2,1);R(b,0,.36,1,.28);R(c,.31,0,.1,1);R(c,0,.43,1,.14)}
 if(f.p==3){poly(b,[[0,1],[1,0],[1,1]]);poly(c,[[0,1],[0,.82],[.82,0],[1,0],[1,.18],[.18,1]])}if(f.p==4){for(const[col,r]of[[b,.34],[c,.18]]){x.fillStyle=col;x.beginPath();x.arc(X+w/2,Y+h/2,r*h,0,2*PI);x.fill()}}
@@ -181,7 +182,12 @@ if(SCR&&!P.auto&&!P.pit&&!P.crash&&P.v>SCV*1.25){P.pen=(P.pen||0)+dt*2;if(!(P.pw
 if(SES=='quali'&&go){if(!qEnd&&clock-6>QT){qEnd=true;msg('SESSION OVER \u2014 finish your lap','#fff',4)}if(qEnd&&!P.qdone&&clock-6>QT+60)finQ()}
 const key=c=>c.fin?1e9-c.finT-(c.pen||0):c.prog;order=cars.slice().sort((a,b)=>key(b)-key(a));
 if(go&&!P.crash&&!P.fin)radio(dt);if(!(P.crash&&clock>P.crash+2)&&!(P.fin&&clock>P.finT+3)&&!P.qdone)rpRec(dt);mpTick(dt);msgs.forEach(m=>m.t-=dt);msgs=msgs.filter(m=>m.t>0);if(menuT>0&&(menuT-=dt)<=0)menu=''}
-function say(s){msg(s,'#7df9ff')}
+const TTS=typeof speechSynthesis!='undefined'?speechSynthesis:null;
+function engVoice(){const score=v=>(/natural|neural|online|premium|enhanced/i.test(v.name)?8:0)+(/daniel|arthur|ryan|thomas|george|oliver|uk english male/i.test(v.name)?4:0)+(v.lang=='en-GB'?2:0)-(/compact|espeak|zarvox|albert|fred/i.test(v.name)?10:0);
+return TTS.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a))[0]}
+const spoken=s=>s.replace(/[\u{1F000}-\u{1FFFF}]/gu,'').toLowerCase().replace(/\s*[\u2014\u2192]\s*/g,', ').replace(/(\d(\.\d+)?)s\b/g,'$1 seconds').replace(/\bp(\d+)/g,'P $1').replace(/\bers\b/g,'E R S').replace(/\bdrs\b/g,'D R S').trim();
+function speak(s){if(!TTS||!cfg.radio||!snd||vr||TTS.pending)return;const u=new SpeechSynthesisUtterance(spoken(s)),v=engVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=1.06;u.pitch=.93;u.onend=()=>{if(S=='race')beep(900,.05,.05,.1)};TTS.speak(u)}
+function say(s){msg(s,'#7df9ff');if(/^(BOX BOX|Engine|ERS:|Pit request)/.test(s))speak(/^(Engine|ERS)/.test(s)?'Copy, '+s.replace(':',''):s)}
 const SR=typeof window!='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);let vr=null,vrAt=0;
 function runCmd(text){const t=text.toLowerCase();let hit=0;const done=()=>hit=1;
 const tyre=[/\bsofts?\b/,/\bmediums?\b/,/\bhards?\b/,/\b(wets?|inters?|rain)\b/].findIndex(r=>r.test(t));
@@ -196,7 +202,7 @@ if(/\bunmute|sound on\b/.test(t)){snd=true;say('Sound on');done()}else if(/\bmut
 if(/\bpause\b/.test(t)){paused=true;done()}else if(/\b(resume|unpause)\b/.test(t)){paused=false;done()}
 return!!hit}
 function voice(){if(vr){if(Date.now()-vrAt>500)vr.abort();return}if(!SR){say('Voice commands need Chrome, Edge or Safari');return}
-const r=new SR(),duck=v=>{if(AC&&AU.m)AU.m.gain.value=v};r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
+if(TTS)TTS.cancel();const r=new SR(),duck=v=>{if(AC&&AU.m)AU.m.gain.value=v};r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
 r.onresult=e=>{if(S!='race')return;const a=Array.from(e.results[0],x=>x.transcript);if(!a.some(runCmd))say('No command in "'+a[0]+'"')};
 r.onerror=e=>{if(e.error!='aborted')say(e.error=='not-allowed'?'Microphone is blocked':e.error=='no-speech'?'Heard nothing':'Voice error: '+e.error)};
 r.onend=()=>{vr=null;duck(.55)};try{r.start();vr=r;vrAt=Date.now();duck(0)}catch(e){say('Could not start the microphone')}}
@@ -343,14 +349,15 @@ function crews(){for(const c of cars){const p=c.pit,on=!!p&&p.t>.5&&p.t<1.7+p.st
  function wheels(c,a){const m=c.m,dt=RP?.016:cl(clock-(m.lc??clock),0,.1),turn=wr(a-(m.la??a));m.lc=clock;m.la=a;
 const want=c===P&&!c.pit?c.st*.42:c.v>2&&dt?cl(Math.atan(19*turn/(c.v*dt)),-.42,.42):0;m.sa=(m.sa||0)+(want-(m.sa||0))*Math.min(1,dt*12);
 for(const h of m.tyres){if(m.tc!==c.tire)h.side.map=tyreTex(c.tire);h.w.rotation.z-=c.v*dt/h.r;if(h.front)h.hub.rotation.y=-m.sa}m.tc=c.tire}
-function addCrowd(){sc.flags=[];if(SES!='race'||!T.seats)return;const o=new THREE.Object3D(),col=new THREE.Color(),SH=['#e10600','#ffd60a','#f2f2f2','#2c5fd3','#ff8000','#27f4d2','#32d74b','#22252d'];
-const inst=(geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;sc.add(m);return m},n=T.seats.length,body=inst(new THREE.BoxGeometry(2.4,3.6,3),new THREE.MeshLambertMaterial(),n),head=inst(new THREE.BoxGeometry(1.7,1.7,1.7),new THREE.MeshLambertMaterial({color:'#e8b894'}),n);
+function addCrowd(){sc.flags=[];if(SES!='race'||!T.seats)return;const o=new THREE.Object3D(),col=new THREE.Color();
+const inst=(geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;sc.add(m);return m},n=T.seats.length,body=inst(new THREE.BoxGeometry(2.4,3.6,3),new THREE.MeshLambertMaterial(),n),head=inst(new THREE.BoxGeometry(1.7,1.7,1.7),new THREE.MeshLambertMaterial(),n);
 const put=(m,i,x,y,z,ry,rz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,rz||0);o.updateMatrix();m.setMatrixAt(i,o.matrix)};
-T.seats.forEach(([x,y,z,ry],i)=>{put(body,i,x,y+1.8,z,ry);put(head,i,x,y+4.5,z,ry);body.setColorAt(i,col.set(SH[(i*7919)%8]))});
-const wavers=T.seats.filter((q,i)=>i%19==0),flags=FL.m==5?[myFlag(),teamFlag(CR.team)]:[myFlag()],pole=inst(new THREE.BoxGeometry(.3,9,.3),new THREE.MeshBasicMaterial({color:'#ddd'}),wavers.length);
+T.seats.forEach(([x,y,z,ry],i)=>{put(body,i,x,y+1.8,z,ry);put(head,i,x,y+4.5,z,ry);body.setColorAt(i,col.setHSL(Math.random(),.45+Math.random()*.5,.32+Math.random()*.4));head.setColorAt(i,col.setHSL(.05+Math.random()*.04,.35+Math.random()*.35,.25+Math.random()*.5))});
+const wavers=T.seats.filter((q,i)=>i%19==0),mine=myFlag(),team=teamFlag(CR.team),others=(FL.m==6?MP.players.filter((p,i)=>i!=MP.me).map(p=>peerFlag(p.f)):cars.filter(c=>c!==P).map((c,i)=>rivalFlag(i))).filter(Boolean),flags=[mine,team,...others],
+slot=i=>!others.length||i%4<2?i%2:2+((i>>2)*2+(i%4)-2)%others.length,pole=inst(new THREE.BoxGeometry(.3,9,.3),new THREE.MeshBasicMaterial({color:'#ddd'}),wavers.length);
 wavers.forEach(([x,y,z,ry],i)=>put(pole,i,x,y+8,z,ry));
 flags.forEach((f,fi)=>{const cv2=document.createElement('canvas');cv2.width=96;cv2.height=64;drawFlag(cv2.getContext('2d'),f,0,0,96,64);const geo=new THREE.PlaneGeometry(9,6);geo.translate(4.5,0,0);
-const at=wavers.filter((q,i)=>i%flags.length==fi),mesh=inst(geo,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv2),side:2}),at.length);sc.flags.push({mesh,at,put})})}
+const at=wavers.filter((q,i)=>slot(i)==fi),mesh=inst(geo,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv2),side:2}),at.length);sc.flags.push({mesh,at,put})})}
 function waveFlags(){for(const{mesh,at,put}of sc.flags){at.forEach(([x,y,z,ry],i)=>put(mesh,i,x,y+9.5,z,ry+Math.sin(clock*4+i)*.35,Math.sin(clock*6+i*2)*.22));mesh.instanceMatrix.needsUpdate=true}}
 function setup3(){ini3();sc=new THREE.Scene();if(!T.g3)mk3(T);scenery(T);if(!T.draped){T.draped=1;drape(T.g3)}sc.add(T.g3);hemi=new THREE.HemisphereLight(0xdfeaff,0x335533,.85);sc.add(hemi);sunL=new THREE.DirectionalLight(0xffffff,.8);sunL.position.set(300,700,200);sc.add(sunL);sc.fog=new THREE.Fog(0xbfe3ff,500,2600);
 addCrowd();for(const c of cars){c.m=mkCar(c.col,c===P);if(c!==P)lab(c.m,c.name);sc.add(c.m)}
@@ -403,7 +410,7 @@ cap('DRS badge: grey = off \u00b7 amber = ready, hold SPACE \u00b7 green = open 
 function crashScr(){if(clock<P.crash+.8)return;settle();g.fillStyle='rgba(30,0,0,.8)';g.fillRect(0,0,W,H);tx('CRASHED',W/2,H/2-60,48,'#ff453a','center',1);tx('Contact with '+P.cr.by+' on lap '+P.cr.lap+' \u2014 running P'+P.cr.pos,W/2,H/2-20,16,'#fff','center');
 tx((FL.m==3||FL.m==5?'':'R \u2014 restart race     ')+'ENTER \u2014 '+(FL.m==5?'race debrief':FL.m==3&&FL.round<2?'next round':'continue'),W/2,H/2+20,16,'#ffd60a','center',1);tx('C \u2014 copy result to share',W/2,H/2+44,12,'#7df9ff','center');if(FL.m==3||FL.m==5)champTbl(W/2-110,H/2+80)}
 let radT=0,rf={},lp=0;
-function rad(s,c){radioFx();msg('\u{1F399} '+s,c||'#7df9ff',5.5);radT=5}
+function rad(s,c){radioFx();speak(s);msg('\u{1F399} '+s,c||'#7df9ff',5.5);radT=5}
 function radio(dt){radT-=dt;if(radT>0||P.pit)return;const t=TY[P.tire],left=L-P.prog/T.N,pos=order.indexOf(P)+1,bots=cars.length>1,n=P.stops.length,F=(k,on)=>{const was=rf[k];rf[k]=on;return on&&!was};
 if(plan&&plan.s&&P.lap+1==plan.s&&P.pitReq==null&&!P.pit&&!rf.planDone){rf.planDone=1;P.pitReq=plan.t1;rad('Strategy: box this lap for '+TY[plan.t1].n+' \u2014 stop requested',TY[plan.t1].c);return}
 if(F('fshort',P.fuel<left-.05)){rad(P.eng?'Fuel is short for the race \u2014 switch ENGINE to LEAN (0 \u2192 \u2191 POWER \u2192 \u2190 ENGINE \u2192 \u2190 LEAN)':'Fuel is still short \u2014 lift and coast into the corners','#ff9f0a');return}
@@ -512,17 +519,17 @@ function buyUp(){const u=UPS[shopSel],lv=CR.up[u.k];if(lv>=5){flashM('Already ma
 let MP=null;const NEED=12,PRE='apexgp-lyo-';
 function mpClose(){const m=MP;MP=null;try{m&&m.peer&&m.peer.destroy()}catch(e){}}
 function mpFail(msg){mpClose();MP={st:'error',msg}}
-function mpHost(code,quick){mpClose();if(typeof Peer=='undefined')return mpFail('Online library did not load');const id=PRE+(quick!=null?'pub'+quick:code),peer=new Peer(id),m=MP={peer,host:true,code,quick,st:'making',me:0,players:[{id:'host',ready:false,abbr:prof.abbr}],conns:{}};
+function mpHost(code,quick){mpClose();if(typeof Peer=='undefined')return mpFail('Online library did not load');const id=PRE+(quick!=null?'pub'+quick:code),peer=new Peer(id),m=MP={peer,host:true,code,quick,st:'making',me:0,players:[{id:'host',ready:false,abbr:prof.abbr,f:{p:prof.p,c:prof.c}}],conns:{}};
 peer.on('open',()=>{if(MP==m)m.st='lobby'});
 peer.on('error',e=>{if(MP!=m)return;if(e.type=='unavailable-id')quick!=null?mpJoin(null,quick):mpHost(mpCode());else if(m.st=='making')mpFail('Could not reach the matchmaking server')});
 peer.on('connection',c=>{c.on('open',()=>{if(MP!=m||m.st!='lobby'||m.players.length>=NEED){c.send({t:'full'});setTimeout(()=>c.close(),500);return}m.conns[c.peer]=c;m.players.push({id:c.peer,ready:false});mpSync()});
-c.on('data',d=>{if(MP!=m)return;const i=m.players.findIndex(p=>p.id==c.peer);if(i<0)return;if(d.t=='prof'&&m.st=='lobby'){m.players[i].abbr=String(d.a).replace(/[^A-Za-z0-9_-]/g,'').slice(0,3);mpSync()}else if(d.t=='ready'&&m.st=='lobby'){m.players[i].ready=!!d.v;mpSync()}else if(d.t=='s'){d.i=i;mpState(d);mpSend(d,c.peer)}});
+c.on('data',d=>{if(MP!=m)return;const i=m.players.findIndex(p=>p.id==c.peer);if(i<0)return;if(d.t=='prof'&&m.st=='lobby'){m.players[i].abbr=String(d.a).replace(/[^A-Za-z0-9_-]/g,'').slice(0,3);m.players[i].f=d.f;mpSync()}else if(d.t=='ready'&&m.st=='lobby'){m.players[i].ready=!!d.v;mpSync()}else if(d.t=='s'){d.i=i;mpState(d);mpSend(d,c.peer)}});
 c.on('close',()=>{if(MP!=m||!m.conns[c.peer])return;delete m.conns[c.peer];const i=m.players.findIndex(p=>p.id==c.peer);if(m.st=='lobby'){m.players.splice(i,1);mpSync()}else{mpGone(i);mpSend({t:'gone',i})}})})}
 function mpJoin(code,quick){mpClose();if(typeof Peer=='undefined')return mpFail('Online library did not load');const peer=new Peer(),m=MP={peer,host:false,code,quick,st:'making',me:-1,players:[]};
 const next=msg=>{if(MP!=m)return;quick!=null&&quick<20?mpHost(null,quick+1):mpFail(msg)};
 peer.on('error',()=>next('No party found with that code'));
 peer.on('open',()=>{const c=m.conn=peer.connect(PRE+(quick!=null?'pub'+quick:code),{reliable:true});setTimeout(()=>{if(MP==m&&m.st=='making')next('Could not connect')},8000);
-c.on('open',()=>c.send({t:'prof',a:prof.abbr}));
+c.on('open',()=>c.send({t:'prof',a:prof.abbr,f:{p:prof.p,c:prof.c}}));
 c.on('data',d=>{if(MP!=m)return;if(d.t=='full')next('That party is full or already racing');else if(d.t=='lobby'){m.st='lobby';m.players=d.players;m.me=d.me}else if(d.t=='start')mpBegin(d);else if(d.t=='s')mpState(d);else if(d.t=='gone')mpGone(d.i)});
 c.on('close',()=>{if(MP==m&&m.st!='making'){if(S=='race')msg('Host disconnected','#ff9f0a',5);mpFail('The host left')}})})}
 const mpCode=()=>String(100000+Math.floor(Math.random()*900000));
@@ -664,5 +671,5 @@ tx('[N]  TIME OF DAY: '+['DAY','DUSK','NIGHT'][sel.n]+'          [S]  SOUND: '+(
 tx('[C] CAR SETUP    [T] TRACK EDITOR    [B] BEGINNER HELP: '+(help?'ON':'OFF')+'    [I] INFO',x,y+78,15,'#7df9ff','left',1);tx('[P] PROFILE    [G] SETTINGS    [J] TUTORIAL',x,y+96,15,'#ffd60a','left',1);tx('ENTER \u2014 '+(sel.m==6?'JOIN LOBBY':'START'),x,y+116,20,'#32d74b','left',1);
 ['W/\u2191 gas \u00b7 S/\u2193 brake \u00b7 A D/\u2190 \u2192 steer \u00b7 SPACE DRS \u00b7 0 voice \u00b7 9 menu \u00b7 V view \u00b7 H help \u00b7 Y replay \u00b7 M mute \u00b7 P pause','Gamepad works too. Any contact with another car ends your race. Press I for the full guide \u00b7 Ctrl+V imports a shared track code.'].forEach((s,i)=>tx(s,x,y+150+i*20,12,'#8a93a6'));
 const b=T.bb,s=Math.min(360/b[2],300/b[3]);g.save();g.translate(Math.min(W-220,x+640),240);g.scale(s,s);g.translate(-b[0]-b[2]/2,-b[1]-b[3]/2);g.lineJoin='round';g.strokeStyle='#e10600';g.lineWidth=14/s;g.stroke(T.path);g.strokeStyle='#2a2d36';g.lineWidth=8/s;g.stroke(T.path);g.restore()}
-let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||.016);last=t;pollPad();if(RP)rpAdv(dt);else if(S=='race'&&!paused)step(dt);sndUpdate();draw();drawFlash(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||.016);last=t;pollPad();if(RP)rpAdv(dt);else if(S=='race'&&!paused)step(dt);if(TTS&&TTS.speaking&&(S!='race'||paused||!snd||!cfg.radio))TTS.cancel();sndUpdate();draw();drawFlash(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script></body></html>
