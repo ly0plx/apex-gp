@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Apex GP – Driver Mode</title>
-<meta name="claude:search" content="Top-down Formula 1 racing game played with the keyboard. Drive solo time trials or race 11 AI bots on three circuits, with tyre compounds, pit stops, fuel, ERS, DRS and changing rain. Number keys open menus for pit requests and car settings. Similar to an arcade F1 manager-driver sim.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Formula 1 racing game played with a keyboard, gamepad or phone touch controls. Drive solo time trials or race 11 AI bots on three circuits, with tyre compounds, pit stops, fuel, ERS, DRS and changing rain. Number keys open menus for pit requests and car settings. Similar to an arcade F1 manager-driver sim.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:#10301a;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%}</style></head><body><canvas id="c"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -231,8 +232,8 @@ tx('\u2193   CLOSE MENU',cx,cy+78,17,'#ffd60a','center',1)}
 function drawBar(){g.fillStyle='rgba(8,10,16,.88)';g.fillRect(0,H-44,W,44);g.fillStyle='#e10600';g.beginPath();g.roundRect(14,H-35,74,26,6);g.fill();tx((cfg.voice?'9':'0')+'   MENU',51,H-17,13,'#fff','center',1);
 const t=TY[P.tire],ch=[['TYRE',t.n+(P.pitReq!=null?' \u2192 '+TY[P.pitReq].n:''),t.c],['ENGINE',ENG[P.eng],'#fff'],['ERS',ERS[P.ers],'#fff'],['VIEW',['COCKPIT','CHASE','TOP-DOWN'][camI],'#fff']];let x=108;
 for(const[a,b,c]of ch){tx(a,x,H-17,10,'#8a93a6','left',1);tx(b,x+a.length*7+10,H-17,13,c,'left',1);x+=a.length*7+b.length*9+52}
-if(W>1150)tx('Arrow keys drive only while no menu is open \u00b7 W A S D always drive',W-14,H-17,11,'#6b7280','right');
-if(clock<16&&!menu&&!P.crash&&!P.qdone){panel(W/2-260,H*.66-24,520,36);tx('Press 9 to open the MENU \u2014 pit stops, engine, ERS, camera',W/2,H*.66,16,'#ffd60a','center',1)}}
+if(W>1150&&!window.TOUCH)tx('Arrow keys drive only while no menu is open \u00b7 W A S D always drive',W-14,H-17,11,'#6b7280','right');
+if(clock<16&&!window.TOUCH&&!menu&&!P.crash&&!P.qdone){panel(W/2-260,H*.66-24,520,36);tx('Press 9 to open the MENU \u2014 pit stops, engine, ERS, camera',W/2,H*.66,16,'#ffd60a','center',1)}}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;initAudio();onKey(k)});
 addEventListener('mousedown',initAudio);
 function onKey(k){
@@ -670,4 +671,5 @@ tx('[C] CAR SETUP    [T] TRACK EDITOR    [B] BEGINNER HELP: '+(help?'ON':'OFF')+
 ['W/\u2191 gas \u00b7 S/\u2193 brake \u00b7 A D/\u2190 \u2192 steer \u00b7 SPACE DRS \u00b7 0 voice \u00b7 9 menu \u00b7 V view \u00b7 H help \u00b7 Y replay \u00b7 M mute \u00b7 P pause','Gamepad works too. Any contact with another car ends your race. Press I for the full guide \u00b7 Ctrl+V imports a shared track code.'].forEach((s,i)=>tx(s,x,y+150+i*20,12,'#8a93a6'));
 const b=T.bb,s=Math.min(360/b[2],300/b[3]);g.save();g.translate(Math.min(W-220,x+640),240);g.scale(s,s);g.translate(-b[0]-b[2]/2,-b[1]-b[3]/2);g.lineJoin='round';g.strokeStyle='#e10600';g.lineWidth=14/s;g.stroke(T.path);g.strokeStyle='#2a2d36';g.lineWidth=8/s;g.stroke(T.path);g.restore()}
 let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||.016);last=t;pollPad();if(RP)rpAdv(dt);else if(S=='race'&&!paused)step(dt);if((talk||sq.length)&&(S!='race'||paused||!snd||!cfg.radio))hush();sndUpdate();draw();drawFlash(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
-</script></body></html>
+</script><script src="mobile.js"></script>
+</body></html>
