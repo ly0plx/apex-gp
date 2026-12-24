@@ -32,16 +32,17 @@ const t={n:d.n,d:d.d,w:d.w,N,ds,len:L,pts,th,vp,ks,path:new Path2D(),pit:new Pat
 t.path.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>t.path.lineTo(p[0],p[1]));t.path.closePath();
 for(let i=-44;i<=60;i++){const q=pos(i,d.w/2+36,t);i==-44?t.pit.moveTo(q[0],q[1]):t.pit.lineTo(q[0],q[1])}
 let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});t.bb=[x0-60,y0-60,x1-x0+120,y1-y0+120];return t}
-let S='setup',sel={t:0,l:1,m:1,d:1,e:1,n:0},T,L=5,cars=[],P,clock=0,wet=0,rainT=0,nextW=0,fast=1e9,msgs=[],menu='',menuT=0,camI=0,cam={x:0,y:0},paused=false,order=[];
+let S='setup',sel={t:0,l:1,m:1,d:3,e:1,n:0},T,L=5,cars=[],P,clock=0,wet=0,rainT=0,nextW=0,fast=1e9,msgs=[],menu='',menuT=0,camI=0,cam={x:0,y:0},paused=false,order=[];
 const KEY=/^(\u{1F399}|SAFETY CAR|YELLOW FLAG|GREEN FLAG|RAIN|TRACK DRYING|OUT OF FUEL|PITS MISSED|Use the pit|GO GO|CHEQUERED|SESSION OVER|CRASH|Too fast|BOX BOX|Pit request|Which tyres|No command|Heard nothing|Microphone|Voice|Could not start|Host|Tutorial)|crashed!$|disconnected$|copied/u;
 function msg(s,c='#fff',t=3.2){if(!KEY.test(s))return;msgs.push({t,s,c});if(msgs.length>2)msgs.shift();speak(s,/SAFETY CAR|CRASH|BOX BOX|GO GO/.test(s))}
-const DIFF=[{n:'ROOKIE',lo:.84,sp:.08,er:2.2},{n:'PRO',lo:.9,sp:.085,er:1.2},{n:'LEGEND',lo:.965,sp:.04,er:.5}],POINTS=[25,18,15,12,10,8,6,4,2,1],SCV=140,
+const DIFF=[{n:'ROOKIE',lo:.84,sp:.08,er:2.2},{n:'PRO',lo:.9,sp:.085,er:1.2},{n:'LEGEND',lo:.965,sp:.04,er:.5},{n:'ADAPTIVE',lo:.965,sp:.045,er:.35}],POINTS=[25,18,15,12,10,8,6,4,2,1],SCV=140,
 MODES=['PRACTICE \u2014 solo, chase your ghost lap','RACE vs 11 bots','WEEKEND \u2014 qualifying, then the race','CHAMPIONSHIP \u2014 3 rounds, points','DAILY CHALLENGE \u2014 same race for everyone','CAREER \u2014 teams, sponsors, seasons, upgrades','ONLINE \u2014 12-player race, party code or quick match'],
 GAR=[{k:'wing',n:'WING LEVEL',lo:1,hi:5,t:'1 = fastest on straights \u00b7 5 = most grip in corners'},{k:'gear',n:'GEARING',lo:-2,hi:2,t:'-2 = short, best acceleration \u00b7 +2 = long, best top speed'},{k:'bias',n:'BRAKE BIAS (% front)',lo:48,hi:62,t:'Best near 56% when dry \u2014 go a little lower when it rains'}];
 let SES='race',FL={m:1,sk:{},pts:{},round:0},grid=null,QT=150,qEnd=false,su={wing:3,gear:0,bias:56},gar=false,gsel=0,SCR=null,scT=0,grnT=0,wsch=[],evs=[],gh=null,rec=[],scM,ghM,flash={s:'',t:0},ed={p:[],w:86,drag:-1,msg:''},RS=Math.random;
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}},
 mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},
-skill=n=>FL.sk[n]||(FL.sk[n]=DIFF[sel.d].lo+RS()*DIFF[sel.d].sp+(FL.m==5?Math.min(.06,(CR.season-1)*.012)+TEAMS[bt(n)].r:0));
+diff=()=>DIFF[sel.d==3&&FL.m==4?1:sel.d],
+skill=n=>FL.sk[n]||(FL.sk[n]=diff().lo+RS()*diff().sp+(FL.m==5?Math.min(.06,(CR.season-1)*.012)+TEAMS[bt(n)].r:0));
 (ls('apexTracks')||[]).forEach(d=>{if(!valid(d))TR.push(d)});Object.assign(su,ls('apexSetup')||{});
 const cfg=Object.assign({voice:true,radio:true},ls('apexSet')||{});let setSel=0,tut=null;
 const SETS=[['Voice commands (0 key)',()=>cfg.voice,()=>{cfg.voice=!cfg.voice;ls('apexSet',cfg);if(!cfg.voice&&vr)vr.abort()}],['Engineer radio voice',()=>cfg.radio,()=>{cfg.radio=!cfg.radio;ls('apexSet',cfg)}],['Sound',()=>snd,()=>{snd=!snd}],['Beginner help',()=>help,()=>{help=!help}]];
@@ -80,7 +81,7 @@ launch(m==0?'prac':m==1||m==4?'race':'quali')}
 function launch(k){SES=k;start()}
 function nextStep(){if(SES=='quali'){if(FL.m==2||FL.m==3||FL.m==5){stratInit();S='strat';return}launch('race');return}
 if(FL.m==5){buildDebrief();S='debrief';return}if(FL.m==3&&FL.round<2){FL.round++;sel.t=FL.round;launch('quali');return}if(FL.m==6)mpClose();S='setup'}
-function start(){tut=null;T=trk(sel.t);const dv=DIFF[sel.d];RS=(FL.m==4||FL.m==6)?mul(FL.seed):Math.random;
+function start(){tut=null;T=trk(sel.t);const dv=diff();RS=(FL.m==4||FL.m==6)?mul(FL.seed):Math.random;
 L=SES=='race'?LAPS[sel.l]:99;QT=FL.m==3||FL.m==5?120:150;up=FL.m==5?CR.up:up0;rpl=[];rpT=0;RP=null;qEnd=false;clock=0;wet=0;rainT=0;fast=1e9;msgs=[];cars=[];menu='';paused=false;SCR=null;scT=0;grnT=0;rec=[];
 incLog=[];sawSC=false;fastBy='';wsch=[];{let t=35+RS()*30,r=0;while(t<900){r=r?(RS()<.6?0:1):(RS()<.65?1:0);wsch.push([t,r]);t+=40+RS()*50}}
 evs=[];if(SES=='race'&&sel.e&&FL.m!=6){const n=1+(RS()<.5?1:0);for(let i=0;i<n;i++)evs.push({t:30+RS()*Math.max(30,L*25)+i*60,b:Math.floor(RS()*11),sc:RS()<.75});evs.sort((a,b)=>a.t-b.t)}
@@ -91,7 +92,7 @@ const col=net?COL[s%COL.length]:isP?(FL.m==5?TEAMS[CR.team].c:'#e10600'):(FL.m==
 const c={s,bot:!isP&&!net,net,name,col,x:q[0],y:q[1],a:q[2],v:0,idx,off,lap:-1,prog:-3,tire:isP?1:Math.floor(RS()*3),wear:0,fin:0,finT:0,best:1e9,last:0,lapStart:0,stops:[],pit:null,pitT:null};
 if(isP){const pl=plan&&SES=='race'&&(FL.m==2||FL.m==3||FL.m==5)?plan:null;Object.assign(c,{st:0,fuel:SES=='race'?(pl?(pl.f==1?L*.96:pl.f==2?L+.45:L+.15):L+.15):999,fuelPw:pl?[1,1.012,.99][pl.f]:1,eng:1,ers:1,bat:.5,pitReq:null,drs:0,chase:0,gridPos:grid?grid.indexOf('YOU')+1:s+1,led:0});if(pl)c.tire=pl.t0;P=c}
 else if(net)Object.assign(c,{tx:c.x,ty:c.y,ta:c.a});
-else{const ps=PERS[ci];Object.assign(c,{pers:ps,sk:skill(name),lane:(RS()-.5)*28,pitLap:L>=3?Math.min(L-2,1+Math.floor(RS()*(L-2))+(ps=='TYRE-SAVER'?1:0)):-9,react:ps=='STARTER'?.05+RS()*.15:.15+RS()*.5,err:0,es:1,errT:ps=='CONSISTENT'?[]:Array.from({length:Math.round(dv.er*(ps=='HOT-HEAD'||ps=='AGGRESSOR'?1.5:1)*RS()*2.2)},()=>20+RS()*L*35).sort((a,b)=>a-b)})}
+else{const ps=PERS[ci];Object.assign(c,{pers:ps,bat:.5,ers:1,eng:1,pw:1,fuel:SES=='race'?L+.15:999,sk:skill(name),lane:(RS()-.5)*28,pitLap:L>=3?Math.min(L-2,1+Math.floor(RS()*(L-2))+(ps=='TYRE-SAVER'?1:0)):-9,react:ps=='STARTER'?.05+RS()*.15:.15+RS()*.5,err:0,es:1,errT:ps=='CONSISTENT'?[]:Array.from({length:Math.round(dv.er*(ps=='HOT-HEAD'||ps=='AGGRESSOR'?1.5:1)*RS()*2.2)},()=>20+RS()*L*35).sort((a,b)=>a-b)})}
 cars.push(c)});
 cam.x=P.x;cam.y=P.y;S='race';rf={};radT=4;lp=0;try{setup3()}catch(e){console.error(e)}}
 function scCap(c){let d=1e9;for(const x of[SCR,...cars]){if(x===c||x!==SCR&&(x.pit||x.pitT>1||x.inc>0||x.fin||x.crash))continue;const gp=((((x===SCR?x.prog:x.idx)-c.idx)%T.N+T.N)%T.N)*T.ds;d=Math.min(d,gp)}return cl(SCV+(d-50)*2,d<30?SCV*.25:SCV*.5,SCV*1.24)}
@@ -105,16 +106,60 @@ const ps=sIdx(c),lane=pitDue(c,ps)&&ps>-60&&ps<25,ln=!SCR&&bestLine(),ai=Math.fl
 if(SCR)tv=Math.min(scCap(c),SCV*1.19);else if(ln){for(let k=0;k<4;k++)tv=Math.min(tv,ln.p[(i+k)%N][1]+4);tv*=Math.min(1,Math.sqrt((c.grip||1)/.95))}else{for(let k=0;k<7;k++)tv=Math.min(tv,T.vp[(i+k)%N]);tv*=.93*Math.sqrt(c.grip||1)}
 tv=Math.min(tv,follow);if(lane)tv=Math.min(tv,180);
 return{st:Math.abs(al)>1.5?Math.sign(al):cl(2*Math.sin(al)/Math.max(1,Math.hypot(dx,dy))*Math.max(c.v/2.6,70),-1,1),thr:c.v<tv?1:0,brk:c.v>tv+6?cl((c.v-tv)/40,.2,1):0}}
+/* Adaptive bots. A small neural network (5 inputs, 8 hidden, 2 outputs) learns from your clean laps how fast to go and
+   where to place the car, based on the corners coming up, so it works on tracks you have not driven.
+   Rules add catch-up pace and remember how you finish. Off in Daily and Online so those stay fair. */
+const newNet=()=>({laps:0,h:Array.from({length:8},()=>Array.from({length:6},()=>R()-.5)),o:[0,1].map(()=>Array(9).fill(0))});
+const net=ls('apexNet')||newNet();
+const feats=j=>{const N=T.N,a=i=>(j+i)%N;return[T.vp[j]/TOP,T.vp[a(10)]/TOP,T.vp[a(30)]/TOP,cl(T.ks[a(5)]*130,-1,1),cl(T.ks[a(26)]*130,-1,1),1]};
+function think(x){const h=net.h.map(w=>Math.tanh(w.reduce((s,v,i)=>s+v*x[i],0)));h.push(1);return{h,y:net.o.map(w=>w.reduce((s,v,i)=>s+v*h[i],0))}}
+function train(c){const a=c.trace||[];if(c.dirty||Object.keys(a).length<T.N*.8)return;
+const data=Object.keys(a).map(j=>[feats(+j),[cl(a[j][1]/T.vp[j],.5,1.2)-1,a[j][0]/(T.w/2)]]),rate=.03;
+for(let n=0;n<data.length*30;n++){const[x,t]=data[Math.floor(R()*data.length)],{h,y}=think(x),e=y.map((v,k)=>cl(v-t[k],-1,1));
+net.h.forEach((w,i)=>{const d=(e[0]*net.o[0][i]+e[1]*net.o[1][i])*(1-h[i]*h[i]);x.forEach((v,q)=>w[q]-=rate*d*v)});
+net.o.forEach((w,k)=>h.forEach((v,i)=>w[i]-=rate*e[k]*v))}
+net.laps++;ls('apexNet',net)}
+const AI=()=>sel.d==3&&FL.m!=4&&FL.m!=6;
+const brain=Object.assign({lv:.5},ls('apexAI')||{});
+function pace(c){const lead=(P.prog-c.prog)*T.ds;
+return 1+.01+.05*brain.lv+(clock<12?0:lead>0?Math.min(.07,lead/4000):Math.max(-.025,lead/30000))}
+function learn(){if(!AI()||SES!='race'||P.crash)return;const p=order.indexOf(P)+1;
+brain.lv=cl(brain.lv+(p==1?.2:p<=3?.1:p>=7?-.08:0),0,1);ls('apexAI',brain)}
+/* What the bots learn from your ERS switching and pit stops */
+const hab=Object.assign({ers:[0,0,0,0],n:0,stops:0,wear:.65,tyre:1},ls('apexHabits')||{});
+const ersX=(j,bat)=>[1,T.vp[j]/TOP,T.vp[(j+15)%T.N]/TOP,bat];
+const ersY=x=>hab.ers.reduce((s,w,i)=>s+w*x[i],0);
+function watchErs(c,dt){if(c.auto||c.v<20)return;const x=ersX(Math.floor(c.idx)%T.N,c.bat),e=c.ers-1-ersY(x);x.forEach((v,i)=>hab.ers[i]+=.4*dt*e*v);hab.n+=dt}
+function watchPit(c){if(c.wear<.15)return;const k=1/Math.min(++hab.stops,4);hab.wear+=(c.wear-hab.wear)*k;if(c.newT<3)hab.tyre=c.newT;ls('apexHabits',hab)}
+function botErs(c,j){const straight=T.vp[j]>=TOP-20;
+if(hab.n>60){const y=ersY(ersX(j,c.bat));c.ers=y>.3&&c.bat>.05?2:y<-.3?0:1}else c.ers=straight&&c.bat>.2?2:c.bat<.15?0:1;
+const spare=c.fuel-(L-c.prog/T.N);c.eng=spare>.2?2:spare<.05?0:1}
 function updBot(c,dt){const N=T.N;
 if(c.pit){updPit(c,dt);return}
 let tv=T.vp[Math.floor(c.idx)%N]*c.sk*(1-.12*c.wear-.9*Math.max(0,c.wear-TY[c.tire].cl))*(.35+.65*TY[c.tire].g)*(c.tire==3?1-.14*(1-wet):1-.26*wet),toff=c.lane;
 c.wear+=TY[c.tire].w*dt*.8*(c.pers=='TYRE-SAVER'?.7:1)*(c.v/TOP);tv*=c.pers=='HOT-HEAD'?1.012:c.pers=='AGGRESSOR'?1.006:1;if(c.pers=='WET-MASTER')tv*=1+.1*wet*(c.tire==3?0:1);
 const N2=T.N,lim=T.w/2-18,lo=j=>cl(T.ks[(Math.floor(c.idx)+j)%N2]*130,-1,1)*(T.w/2-22);
 toff=lo(5)*.85-lo(26)*.45+c.lane*.3;
+const ai=AI();
+if(ai){const j=Math.floor(c.idx)%N2,fac=(1-.12*c.wear-.9*Math.max(0,c.wear-TY[c.tire].cl))*(.35+.65*TY[c.tire].g)*(c.tire==3?1-.14*(1-wet):1-.26*wet);
+if(net.laps){const sp=1+think(feats(j)).y[0],line=think(feats((j+6)%N2)).y[1]*(T.w/2);
+tv=Math.max(tv,T.vp[j]*cl(sp*1.02,.9,1.1)*fac);toff=(toff+cl(line,14-T.w/2,T.w/2-14))/2}
+c.age=(c.age||0)+dt;c.wm=Math.min(1,c.age/TY[c.tire].wu);
+tv*=pace(c)*(.95+.05*c.wm);
+tv=Math.min(tv,T.vp[j]*1.17*fac);
+for(let q=2;q<=24;q+=2){const v=T.vp[(j+q)%N2]*c.sk*fac*pace(c);tv=Math.min(tv,Math.sqrt(v*v+2*300*q*T.ds))}
+botErs(c,j);
+const straight=T.vp[j]>=TOP-20,chase=cars.some(o=>{const d=(o.prog-c.prog)*T.ds;return o!==c&&d>0&&d<150});
+c.drs=straight&&!SCR&&(j>N2-90||j<50||chase);
+const dep=c.ers==2&&c.bat>0;
+c.pw=[.95,1,1.05][c.eng]*(dep?1.08:c.ers==0?.98:1)*(c.drs?1.1:1)*(c.fuel>0?1:.35);
+if(straight||c.fuel<=0)tv*=c.pw;
+if(!c.fin)c.fuel=Math.max(0,c.fuel-c.v*dt/T.len*[.9,1,1.1][c.eng]);
+if(c.ers==0)c.bat+=.04*dt;if(dep)c.bat-=.07*dt;if(c.v>tv+3)c.bat+=(c.ers==0?.22:.12)*dt*(c.v/TOP);c.bat=cl(c.bat,0,1)}
 if(c.err>0){c.err-=dt;tv*=.82;toff+=c.es*16}else if(c.errT.length&&clock-6>c.errT[0]){c.errT.shift();c.err=1.2;c.es=c.errT.length%2?1:-1}
 let near=null,nd=1e9;
 for(const o of cars){if(o===c||o.pit||o.pitT!=null&&o.pitT>1)continue;const d=(o.prog-c.prog)*T.ds;if(d>0&&d<130&&Math.abs(o.off-c.off)<22&&d<nd){near=o;nd=d}}
-if(near){let sd=c.off>=near.off?1:-1;if(Math.abs(near.off+sd*30)>lim)sd=-sd;toff=near.off+sd*30;const cs=c.v-near.v;if(nd<(c.pers=='AGGRESSOR'?30:38)+Math.max(0,cs)*.35)tv=Math.min(tv,near.v*.94);else if(nd<75)tv=Math.min(tv,near.v+25);else if(Math.abs(T.ks[Math.floor(c.idx)%N2])<.002)tv*=1.05}
+if(near){let sd=c.off>=near.off?1:-1;if(Math.abs(near.off+sd*30)>lim)sd=-sd;toff=near.off+sd*30;const cs=c.v-near.v;if(nd<(c.pers=='AGGRESSOR'?30:38)+Math.max(0,cs)*(near===P?.6:.35)+(near===P?8:0))tv=Math.min(tv,near.v*.94);else if(nd<75)tv=Math.min(tv,near.v+25);else if(Math.abs(T.ks[Math.floor(c.idx)%N2])<.002)tv*=1.05}
 if(c.pers=='DEFENDER'){const bh=cars.find(o=>o!==c&&!o.pit&&(c.prog-o.prog)*T.ds>0&&(c.prog-o.prog)*T.ds<75&&Math.abs(o.off-c.off)<34);if(bh)toff=bh.off}
 for(const o of cars){if(o===c||o.pit||o.pitT!=null&&o.pitT>1)continue;const d=(o.prog-c.prog)*T.ds;if(Math.abs(d)<34&&Math.abs(o.off-c.off)<26){if(o.off>c.off)toff=Math.min(toff,c.off-2);else toff=Math.max(toff,c.off+2)}}
 toff=cl(toff,-T.w/2+14,T.w/2-14);
@@ -122,22 +167,22 @@ if(SCR){tv=Math.min(tv,scCap(c));toff=0}
 if(c.inc>0){c.inc-=dt;tv=0;toff=c.es*(T.w/2-8)}
 const bs=sIdx(c);if(pitDue(c,bs)&&bs>-90&&bs<30){toff=T.w/2+22+(c.s%4)*11;tv=Math.min(tv,230)}
 const t0=clock-6-c.react;if(t0<0)tv=0;else if(t0<7)tv=Math.min(tv,45+t0*50);
-if(c.v<tv)c.v+=Math.min(tv-c.v,Math.max(20,200*(1-c.v/380)-160*slopeAt(c.x,c.y,c.a))*dt);else c.v-=Math.min(c.v-tv,(tv==0?700:400)*dt);
+if(c.v<tv)c.v+=Math.min(tv-c.v,Math.max(20,(ai?220*TY[c.tire].a*c.pw:200)*(1-c.v/(ai?TOP*c.pw*1.08:380))-160*slopeAt(c.x,c.y,c.a))*dt);else c.v-=Math.min(c.v-tv,(tv==0?700:ai&&!near?300*TY[c.tire].b*(1-.25*c.wear):400)*dt);
 c.off+=cl(toff-c.off,-60*dt,60*dt);c.idx+=c.v*dt/T.ds;
 if(c.idx>=N){c.idx-=N;c.lap++;cross(c)}
 c.prog=c.lap*N+c.idx;const q=pos(c.idx,c.off);c.x=q[0];c.y=q[1];c.a=q[2];
 const bn=sIdx(c);if(pitDue(c,bn)&&bn>=2+(c.s*5)%20&&bn<30&&c.off>T.w/2+12)startPit(c)}
 function cross(c){const N=T.N;if(c===P&&order.length&&order[0]===P&&c.lap>=1)c.led=(c.led||0)+1;
-if(c.lap>=1){const lt=clock-c.lapStart;c.last=lt;if(c===P)saveLine(c,lt);if(lt<c.best)c.best=lt;if(lt<fast){fast=lt;fastBy=c.name;msg('FASTEST LAP  '+c.name+'  '+fmt(lt),'#c77dff')}}
+if(c.lap>=1){const lt=clock-c.lapStart;c.last=lt;if(c===P){train(c);saveLine(c,lt);ls('apexHabits',hab)}if(lt<c.best)c.best=lt;if(lt<fast){fast=lt;fastBy=c.name;msg('FASTEST LAP  '+c.name+'  '+fmt(lt),'#c77dff')}}
 if(c===P&&SES!='race'){if(c.lap>=1&&c.last<(gh?gh.t:1e9)&&rec.length>20){gh={t:c.last,d:rec};ls('apexGhost:'+T.n,gh)}rec=[];if(SES=='quali'&&qEnd&&c.lap>=1)finQ()}
 c.lapStart=clock;if(c===P&&c.lap<1){c.trace=[];c.dirty=0}
 if(c.lap>=L&&!c.fin){c.fin=1;c.finT=clock;if(c===P)msg('CHEQUERED FLAG','#fff');return}
 if(c.fin||c.pit)return;
 if(!c.bot){return}
-if(c.lap>=0&&c.lap<L-1&&(c.lap==c.pitLap||c.wear>TY[c.tire].cl+.1||(wet>.5&&c.tire!=3)||(wet<.2&&c.tire==3))){c.pitLap=-9;c.pitReq=wet>.45?3:(R()<.5?1:2)}}
+if(c.lap>=0&&c.lap<L-1&&((AI()&&hab.stops?c.wear>hab.wear+(c.s%5-2)*.03:c.lap==c.pitLap)||c.wear>TY[c.tire].cl+.1||(wet>.5&&c.tire!=3)||(wet<.2&&c.tire==3))){c.pitLap=-9;c.pitReq=wet>.45?3:AI()&&hab.stops?hab.tyre:(R()<.5?1:2)}}
 const PITV=90,sIdx=c=>c.idx>T.N/2?c.idx-T.N:c.idx,pitDue=(c,s)=>c.pitReq!=null&&c.lap>=0&&(s>=0||c.lap<L-1);
 const inPitArea=c=>{const s=sIdx(c);return s>=-44&&s<60&&c.off>T.w/2+4&&c.off<T.w/2+68};
-function startPit(c){const me=c===P,st=Math.max(1.3,2+R()*1.2-(me?.15*up.pit:0));if(me){if(c.v>200){c.pen=(c.pen||0)+3;msg('Too fast into the pits: +3s','#ff453a')}else msg('PITS \u2014 hold on, crew coming','#ffd60a')}c.pit={t:0,st,ph:0,off:cl(c.off,T.w/2+20,T.w/2+56),go:0};c.newT=c.pitReq;c.stops.push({lap:c.lap,tyre:c.pitReq,t:st});c.pitReq=null;c.drs=0;c.slip=0;c.st=0}
+function startPit(c){if(c===P&&c.pitReq!=null&&!c.auto){c.newT=c.pitReq;watchPit(c)}const me=c===P,st=Math.max(1.3,2+R()*1.2-(me?.15*up.pit:0));if(me){if(c.v>200){c.pen=(c.pen||0)+3;msg('Too fast into the pits: +3s','#ff453a')}else msg('PITS \u2014 hold on, crew coming','#ffd60a')}c.pit={t:0,st,ph:0,off:cl(c.off,T.w/2+20,T.w/2+56),go:0};c.newT=c.pitReq;c.stops.push({lap:c.lap,tyre:c.pitReq,t:st});c.pitReq=null;c.drs=0;c.slip=0;c.st=0}
 function updPit(c,dt){const p=c.pit,N=T.N;let off=p.off;
 if(p.ph==0){c.v=Math.max(0,c.v-500*dt);if(c.v<=0){p.ph=1;p.t=.5}}
 else if(p.ph==1){p.t+=dt;if(c.tire!=c.newT||c.wear>0){if(p.t>=1.1+p.st){c.tire=c.newT;c.wear=0;c.age=0;if(c===P)msg('PIT STOP  '+p.st.toFixed(2)+'s  \u2192  '+TY[c.tire].n,TY[c.tire].c)}}if(p.t>=1.7+p.st){if(c===P){c.pit=null;c.v=0;c.safe=clock+2;msg('GO GO GO \u2014 drive out','#32d74b');return}p.ph=2}}
@@ -162,9 +207,9 @@ if(off&&c.v>105)c.v-=(c.v-105)*1.6*dt;if(Math.abs(c.off)>T.w/2+66)c.v*=1-6*dt;
 const yawMax=Math.min(2.6,c.v/70),want=c.st*yawMax,lim=G*grip*(1+.035*(su.wing-3)+.012*up.aero+tmr())/Math.max(c.v,20),yaw=cl(want,-lim,lim);
 if(Math.abs(want)>lim)c.v-=(Math.abs(want)-lim)*c.v*.12*dt;c.slip=Math.max(Math.abs(want)>lim?Math.min(1,(Math.abs(want)-lim)*.8):0,c.bk>.8&&c.v>180?.35:0,off&&c.v>60?.4:0);
 c.a+=yaw*dt;c.x+=Math.cos(c.a)*c.v*dt;c.y+=Math.sin(c.a)*c.v*dt;
-if(c.ers==0)c.bat+=.04*dt;c.bat+=brk*(c.ers==0?.22:.12)*dt*(c.v/TOP)*(1+.1*up.ers);if(dep)c.bat-=.07*dt;c.bat=cl(c.bat,0,1);
+if(AI()&&SES!='quali')watchErs(c,dt);if(c.ers==0)c.bat+=.04*dt;c.bat+=brk*(c.ers==0?.22:.12)*dt*(c.v/TOP)*(1+.1*up.ers);if(dep)c.bat-=.07*dt;c.bat=cl(c.bat,0,1);
 c.wear=Math.min(1,c.wear+t.w*(1-.04*up.tyr)*dt*(c.v/TOP)*(1+Math.abs(yaw)*c.v/G*1.2)*(t.wet&&wet<.3?2.5:1));
-c.fuel=Math.max(0,c.fuel-c.v*dt/T.len*[.9,1,1.1][c.eng]);
+if(!c.fin)c.fuel=Math.max(0,c.fuel-c.v*dt/T.len*[.9,1,1.1][c.eng]);
 const prev=c.idx;c.idx=nearest(c);
 const sn=sIdx(c);if(pitDue(c,sn)&&!c.fin){if(sn>=2&&sn<32&&inPitArea(c)){if(c.viaEntry)startPit(c);else if(!c.warned){c.warned=1;msg('Use the pit entry BEFORE the line','#ff453a',4)}}else if(sn>=32&&prev<32&&c.lap>=1)msg('PITS MISSED \u2014 try again next lap','#ff453a',4)}
 if(prev>N*.75&&c.idx<N*.25){c.lap++;cross(c)}else if(prev<N*.25&&c.idx>N*.75)c.lap--;
@@ -253,7 +298,7 @@ if(S=='setup'){
 if(info){if(k=='i')info=info==4?0:info+1;else if(k=='escape')info=0;return}
 if(gar){if(k=='c'||k=='escape')gar=false;if(k=='arrowup')gsel=(gsel+2)%3;if(k=='arrowdown')gsel=(gsel+1)%3;if(k=='arrowleft'||k=='arrowright'){const r=GAR[gsel];su[r.k]=cl(su[r.k]+(k=='arrowright'?1:-1),r.lo,r.hi);ls('apexSetup',su)}return}
 const n3=TR.length;if(k=='arrowleft')sel.t=(sel.t+n3-1)%n3;if(k=='arrowright')sel.t=(sel.t+1)%n3;if(k=='arrowup')sel.l=Math.min(3,sel.l+1);if(k=='arrowdown')sel.l=Math.max(0,sel.l-1);
-if(/^[1-7]$/.test(k))sel.m=+k-1;if(k=='__mp')sel.m=(sel.m+6)%7;if(k=='__mn')sel.m=(sel.m+1)%7;if(k=='n')sel.n=(sel.n+1)%3;if(k=='s'){snd=!snd;flashM('Sound '+(snd?'on':'off'))}if(k=='u'&&sel.m==5)S='shop';if(k=='o'&&sel.m==5){stRet='setup';S='stats'}if(k=='k'&&sel.m==5)loadSlot(slot%3+1);if(k=='backspace'&&sel.m==5){CR=newCareer();saveCR();flashM('New career started')}if(k=='d')sel.d=(sel.d+1)%3;if(k=='e')sel.e=1-sel.e;if(k=='b')help=!help;if(k=='g'){S='settings';return}if(k=='j'){startTut();return}if(k=='p'){S='profile';return}if(k=='i')info=1;if(k=='c')gar=true;if(k=='t'){S='edit';ed.msg=''}
+if(/^[1-7]$/.test(k))sel.m=+k-1;if(k=='__mp')sel.m=(sel.m+6)%7;if(k=='__mn')sel.m=(sel.m+1)%7;if(k=='n')sel.n=(sel.n+1)%3;if(k=='s'){snd=!snd;flashM('Sound '+(snd?'on':'off'))}if(k=='u'&&sel.m==5)S='shop';if(k=='o'&&sel.m==5){stRet='setup';S='stats'}if(k=='k'&&sel.m==5)loadSlot(slot%3+1);if(k=='backspace'&&sel.m==5){CR=newCareer();saveCR();flashM('New career started')}if(k=='d')sel.d=(sel.d+1)%DIFF.length;if(k=='e')sel.e=1-sel.e;if(k=='b')help=!help;if(k=='g'){S='settings';return}if(k=='j'){startTut();return}if(k=='p'){S='profile';return}if(k=='i')info=1;if(k=='c')gar=true;if(k=='t'){S='edit';ed.msg=''}
 if(k=='x'&&sel.t>=3)copy(code(TR[sel.t]),'Track code copied \u2014 share it!');
 if(k=='delete'&&sel.t>=3){TR.splice(sel.t,1);TC.length=0;ls('apexTracks',TR.slice(3));sel.t=Math.min(sel.t,TR.length-1)}
 if(k=='enter'||k==' '){if(sel.m==6){S='mp';mpClose()}else begin()}return}
@@ -577,11 +622,11 @@ if(racing&&p.vibrationActuator&&clock>rumT&&P.v>60&&Math.abs(P.off)>T.w/2+4){rum
 if(S=='race'&&P){if(P.crash&&!gpPrev.cr&&p.vibrationActuator){gpPrev.cr=1;try{p.vibrationActuator.playEffect('dual-rumble',{duration:500,weakMagnitude:1,strongMagnitude:1})}catch(e){}}if(!P.crash)gpPrev.cr=0}}
 addEventListener('gamepadconnected',()=>flashM('Gamepad connected \u2014 click once to enable sound'));
 function estLap(sk){let s=0;for(let i=0;i<T.N;i++)s+=T.ds/Math.max(40,T.vp[i]*sk*.96);return s*1.08}
-function finQ(){if(P.qdone)return;P.qdone=1;const tm=NM.map(n=>[n,estLap(skill(n))*(1+(R()-.5)*.008)]);tm.push(['YOU',P.best<1e8?P.best:1e9]);tm.sort((a,b)=>a[1]-b[1]);P.qt=tm;grid=tm.map(a=>a[0])}
+function finQ(){if(P.qdone)return;P.qdone=1;const tm=NM.map(n=>[n,estLap(skill(n))/(AI()?1.02+.05*brain.lv:1)*(1+(R()-.5)*.008)]);tm.push(['YOU',P.best<1e8?P.best:1e9]);tm.sort((a,b)=>a[1]-b[1]);P.qt=tm;grid=tm.map(a=>a[0])}
 function qScr(){g.fillStyle='rgba(0,0,0,.86)';g.fillRect(0,0,W,H);tx('QUALIFYING RESULT',W/2,64,30,'#fff','center',1);tx('You start P'+(grid.indexOf('YOU')+1)+(P.best<1e8?'  \u00b7  best lap '+fmt(P.best):'  \u00b7  no lap set'),W/2,92,14,'#ffd60a','center',1);
 const x=W/2-170;let y=126;P.qt.forEach((r,i)=>{tx(i+1,x,y,14,'#aaa');tx(r[0],x+30,y,14,r[0]=='YOU'?'#ff453a':COL[NM.indexOf(r[0])],'left',1);tx(r[1]>=1e8?'NO TIME':i?'+'+(r[1]-P.qt[0][1]).toFixed(3):fmt(r[1]),x+340,y,14,'#ddd','right');y+=22});
 tx('ENTER \u2014 start the race   \u00b7   ESC \u2014 menu',W/2,y+24,14,'#ffd60a','center',1)}
-function settle(){if(P.settled)return;P.settled=1;P.gain=0;P.prize=0;if(FL.m!=3&&FL.m!=5)return;order.filter(c=>!(c===P&&P.crash)).forEach((c,i)=>{const p=POINTS[i]||0;FL.pts[c.name]=(FL.pts[c.name]||0)+p;if(c===P){P.gain=p;P.prize=PRIZE[i]||0}});
+function settle(){if(P.settled)return;P.settled=1;learn();P.gain=0;P.prize=0;if(FL.m!=3&&FL.m!=5)return;order.filter(c=>!(c===P&&P.crash)).forEach((c,i)=>{const p=POINTS[i]||0;FL.pts[c.name]=(FL.pts[c.name]||0)+p;if(c===P){P.gain=p;P.prize=PRIZE[i]||0}});
 if(FL.m==5){if(P.crash)P.prize=10;CR.money+=P.prize;const st=CR.st,pos=P.crash?13:order.indexOf(P)+1,mt=mateRes();P.fpos=pos;P.mt=mt;P.sal=CR.contract.sal;CR.money+=P.sal;
 st.races++;if(pos==1)st.wins++;if(pos<=3)st.pods++;if(P.gridPos==1)st.poles++;if(fastBy=='YOU')st.fl++;if(P.crash)st.dnf++;st.pts+=P.gain;if(mt.win)st.mw++;else st.ml++;
 P.spo=null;if(CR.sp){const o=SPO.find(x=>x.id==CR.sp.id),ok=!!(o&&o.ok());P.spo={t:CR.sp.t,ok,pay:CR.sp.pay};st.spN++;if(ok){st.spOK++;CR.money+=CR.sp.pay}}
@@ -625,7 +670,7 @@ const SD=[['TEAMS AND CONTRACTS',['You start at Privateer RT. Each team has a ca
 ['TEAMMATE RIVAL',['One bot shares your team (marked with a star). Beat him for pride and sponsors','Your head-to-head record is on the stats page']],
 ['SPONSORS',['Before each round pick one of three objectives (\u2190 \u2191 \u2192), or \u2193 for none','Meet it and the sponsor pays \u2014 risky goals pay more, and deals grow each season']],
 ['PRE-RACE STRATEGY',['After qualifying set the start tyre, planned stop, second tyre and fuel load','The engineer checks your plan and requests the stop for you on the chosen lap']],
-['BOT PERSONALITIES',['AGGRESSOR, DEFENDER, TYRE-SAVER, WET-MASTER, STARTER, CONSISTENT, HOT-HEAD','Every rival is listed on the stats page; radio calls mention them']],
+['BOT PERSONALITIES',['ADAPTIVE difficulty: bots push when you lead, run ERS, DRS, fuel and pit calls, learn from your laps and toughen up when you win','AGGRESSOR, DEFENDER, TYRE-SAVER, WET-MASTER, STARTER, CONSISTENT, HOT-HEAD','Every rival is listed on the stats page; radio calls mention them']],
 ['DEBRIEF, NEWS, STATS, SAVES',['After each career race: grid vs finish, teammate, money and engineer notes','Headlines show in the garage \u00b7 O opens the stats page','Three save slots: press K on the start page in career mode']],
 ['ONLINE DUEL (mode 7)',['The host creates an invite code; your friend pastes it and sends back a reply code','Direct peer-to-peer, no server. Both drive their own car \u2014 contact ends the race']]];
 const SC_=[['ATMOSPHERE',['SOUND: engine note, tyre squeal, wind, rain, gear shifts, radio beeps','M mutes in a race \u00b7 S on the start page toggles sound','MIRRORS: in the cockpit view the two mirrors show cars behind you','TIME OF DAY (N): day, dusk or night with floodlights and glowing brakes']],
@@ -665,7 +710,7 @@ if(sel.m==4)tx('Today ('+td+'): '+TR[(+td.replace(/-/g,''))%3].n+', 3 laps \u201
 else if(sel.m==5){tx('Slot '+slot+' \u00b7 season '+CR.season+' \u00b7 round '+(CR.round+1)+' of 3 ('+T.n+') \u00b7 '+TEAMS[CR.team].n+' \u00b7 $'+CR.money+'k',x,y,14,'#7df9ff','left',1);tx('[K] save slot:  '+SI.map((s,i)=>(i+1)+': '+s).join('   |   '),x,y+20,11,'#8a93a6');tx('[U] garage \u00b7 [O] stats \u00b7 [Backspace] new career in this slot \u00b7 \u2191 \u2193 laps: '+LAPS[sel.l],x,y+38,11,'#8a93a6')}
 else if(sel.m==6)tx('Race a friend over a peer-to-peer link \u2014 press ENTER to set up the connection',x,y+10,14,'#7df9ff');
 else{tx('\u2190 \u2192   CIRCUIT: '+T.n+(sel.t>=3?'  (custom)':''),x,y,16);tx(T.d+' \u00b7 '+(T.len*.5/1000).toFixed(2)+' km'+(sel.t>=3?'  \u00b7  X copy code \u00b7 DEL remove':''),x+24,y+20,12,'#8a93a6');tx('\u2191 \u2193   LAPS: '+(sel.m==0?'unlimited':LAPS[sel.l]),x,y+48,16)}
-y=372;tx('[D]  BOT DIFFICULTY: '+DIFF[sel.d].n,x,y,16,'#fff','left',1);tx('[E]  RACE EVENTS (flags, safety car): '+(sel.e?'ON':'OFF'),x,y+24,16,sel.e?'#fff':'#8a93a6','left',1);
+y=372;tx('[D]  BOT DIFFICULTY: '+DIFF[sel.d].n+(sel.d==3?' (AI trained on '+net.laps+' of your laps)':''),x,y,16,'#fff','left',1);tx('[E]  RACE EVENTS (flags, safety car): '+(sel.e?'ON':'OFF'),x,y+24,16,sel.e?'#fff':'#8a93a6','left',1);
 tx('[N]  TIME OF DAY: '+['DAY','DUSK','NIGHT'][sel.n]+'          [S]  SOUND: '+(snd?'ON':'OFF'),x,y+48,16,'#fff','left',1);
 tx('[C] CAR SETUP    [T] TRACK EDITOR    [B] BEGINNER HELP: '+(help?'ON':'OFF')+'    [I] INFO',x,y+78,15,'#7df9ff','left',1);tx('[P] PROFILE    [G] SETTINGS    [J] TUTORIAL',x,y+96,15,'#ffd60a','left',1);tx('ENTER \u2014 '+(sel.m==6?'JOIN LOBBY':'START'),x,y+116,20,'#32d74b','left',1);
 ['W/\u2191 gas \u00b7 S/\u2193 brake \u00b7 A D/\u2190 \u2192 steer \u00b7 SPACE DRS \u00b7 0 voice \u00b7 9 menu \u00b7 V view \u00b7 H help \u00b7 Y replay \u00b7 M mute \u00b7 P pause','Gamepad works too. Any contact with another car ends your race. Press I for the full guide \u00b7 Ctrl+V imports a shared track code.'].forEach((s,i)=>tx(s,x,y+150+i*20,12,'#8a93a6'));
