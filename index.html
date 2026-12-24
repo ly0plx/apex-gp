@@ -32,7 +32,8 @@ t.path.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>t.path.lineTo(p[0],p[1]));t.pa
 for(let i=-44;i<=60;i++){const q=pos(i,d.w/2+36,t);i==-44?t.pit.moveTo(q[0],q[1]):t.pit.lineTo(q[0],q[1])}
 let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});t.bb=[x0-60,y0-60,x1-x0+120,y1-y0+120];return t}
 let S='setup',sel={t:0,l:1,m:1,d:1,e:1,n:0},T,L=5,cars=[],P,clock=0,wet=0,rainT=0,nextW=0,fast=1e9,msgs=[],menu='',menuT=0,camI=0,cam={x:0,y:0},paused=false,order=[];
-function msg(s,c='#fff',t=3.2){if(/^(SAFETY CAR|YELLOW FLAG|GREEN FLAG|RAIN|TRACK DRYING|OUT OF FUEL|PITS MISSED|CHEQUERED|PIT STOP|GO GO)/.test(s))speak(s);msgs.push({t,s,c});if(msgs.length>3)msgs.shift()}
+const KEY=/^(\u{1F399}|SAFETY CAR|YELLOW FLAG|GREEN FLAG|RAIN|TRACK DRYING|OUT OF FUEL|PITS MISSED|Use the pit|GO GO|CHEQUERED|SESSION OVER|CRASH|Too fast|BOX BOX|Pit request|Which tyres|No command|Heard nothing|Microphone|Voice|Could not start|Host|Tutorial)|crashed!$|disconnected$|copied/u;
+function msg(s,c='#fff',t=3.2){if(!KEY.test(s))return;msgs.push({t,s,c});if(msgs.length>2)msgs.shift();speak(s,/SAFETY CAR|CRASH|BOX BOX|GO GO/.test(s))}
 const DIFF=[{n:'ROOKIE',lo:.84,sp:.08,er:2.2},{n:'PRO',lo:.9,sp:.085,er:1.2},{n:'LEGEND',lo:.965,sp:.04,er:.5}],POINTS=[25,18,15,12,10,8,6,4,2,1],SCV=140,
 MODES=['PRACTICE \u2014 solo, chase your ghost lap','RACE vs 11 bots','WEEKEND \u2014 qualifying, then the race','CHAMPIONSHIP \u2014 3 rounds, points','DAILY CHALLENGE \u2014 same race for everyone','CAREER \u2014 teams, sponsors, seasons, upgrades','ONLINE \u2014 12-player race, party code or quick match'],
 GAR=[{k:'wing',n:'WING LEVEL',lo:1,hi:5,t:'1 = fastest on straights \u00b7 5 = most grip in corners'},{k:'gear',n:'GEARING',lo:-2,hi:2,t:'-2 = short, best acceleration \u00b7 +2 = long, best top speed'},{k:'bias',n:'BRAKE BIAS (% front)',lo:48,hi:62,t:'Best near 56% when dry \u2014 go a little lower when it rains'}];
@@ -186,8 +187,13 @@ const TTS=typeof speechSynthesis!='undefined'?speechSynthesis:null;
 function engVoice(){const score=v=>(/natural|neural|online|premium|enhanced/i.test(v.name)?8:0)+(/daniel|arthur|ryan|thomas|george|oliver|uk english male/i.test(v.name)?4:0)+(v.lang=='en-GB'?2:0)-(/compact|espeak|zarvox|albert|fred/i.test(v.name)?10:0);
 return TTS.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a))[0]}
 const spoken=s=>s.replace(/[\u{1F000}-\u{1FFFF}]/gu,'').toLowerCase().replace(/\s*[\u2014\u2192]\s*/g,', ').replace(/(\d(\.\d+)?)s\b/g,'$1 seconds').replace(/\bp(\d+)/g,'P $1').replace(/\bers\b/g,'E R S').replace(/\bdrs\b/g,'D R S').trim();
-function speak(s){if(!TTS||!cfg.radio||!snd||vr||TTS.pending)return;const u=new SpeechSynthesisUtterance(spoken(s)),v=engVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=1.06;u.pitch=.93;u.onend=()=>{if(S=='race')beep(900,.05,.05,.1)};TTS.speak(u)}
-function say(s){msg(s,'#7df9ff');if(/^(BOX BOX|Engine|ERS:|Pit request)/.test(s))speak(/^(Engine|ERS)/.test(s)?'Copy, '+s.replace(':',''):s)}
+let talk=null;const sq=[],setVol=()=>{if(AC&&AU.m)AU.m.gain.setTargetAtTime(vr?.1:talk?.25:.55,AC.currentTime,.05)};
+function speak(s,now){if(!TTS||!cfg.radio||!snd)return;if(now){sq.length=0;if(talk){talk=null;TTS.cancel()}}sq.push(s);if(sq.length>3)sq.shift();pump()}
+function pump(){if(talk||vr||!sq.length){setVol();return}const u=talk=new SpeechSynthesisUtterance(spoken(sq.shift())),v=engVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=1.06;u.pitch=.93;
+u.onend=u.onerror=()=>{if(talk!==u)return;talk=null;if(S=='race')beep(900,.05,.05,.1);pump()};setVol();radioFx();TTS.speak(u)}
+function hush(){sq.length=0;if(talk){talk=null;TTS.cancel();setVol()}}
+function chirp(open){if(!AC||!snd)return;const t=AC.currentTime;(open?[900,1500]:[1500,800]).forEach((f,i)=>{const o=AC.createOscillator(),gn=AC.createGain(),at=t+i*.08;o.type='square';o.frequency.value=f;gn.gain.setValueAtTime(.09,at);gn.gain.exponentialRampToValueAtTime(.001,at+.07);o.connect(gn);gn.connect(AC.destination);o.start(at);o.stop(at+.08)})}
+function say(s){msg(s,'#7df9ff');if(/^(Engine|ERS):/.test(s))speak('Copy, '+s.replace(':',''))}
 const SR=typeof window!='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);let vr=null,vrAt=0;
 function runCmd(text){const t=text.toLowerCase();let hit=0;const done=()=>hit=1;
 const tyre=[/\bsofts?\b/,/\bmediums?\b/,/\bhards?\b/,/\b(wets?|inters?|rain)\b/].findIndex(r=>r.test(t));
@@ -202,10 +208,10 @@ if(/\bunmute|sound on\b/.test(t)){snd=true;say('Sound on');done()}else if(/\bmut
 if(/\bpause\b/.test(t)){paused=true;done()}else if(/\b(resume|unpause)\b/.test(t)){paused=false;done()}
 return!!hit}
 function voice(){if(vr){if(Date.now()-vrAt>500)vr.abort();return}if(!SR){say('Voice commands need Chrome, Edge or Safari');return}
-if(TTS)TTS.cancel();const r=new SR(),duck=v=>{if(AC&&AU.m)AU.m.gain.value=v};r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
+hush();const r=new SR();r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
 r.onresult=e=>{if(S!='race')return;const a=Array.from(e.results[0],x=>x.transcript);if(!a.some(runCmd))say('No command in "'+a[0]+'"')};
 r.onerror=e=>{if(e.error!='aborted')say(e.error=='not-allowed'?'Microphone is blocked':e.error=='no-speech'?'Heard nothing':'Voice error: '+e.error)};
-r.onend=()=>{vr=null;duck(.55)};try{r.start();vr=r;vrAt=Date.now();duck(0)}catch(e){say('Could not start the microphone')}}
+r.onend=()=>{vr=null;chirp(false);pump()};try{r.start();vr=r;vrAt=Date.now();setVol();chirp(true)}catch(e){say('Could not start the microphone')}}
 function reqPit(i){if(P.pit)return;if(i<0){P.pitReq=null;say('Pit request cancelled')}else{P.pitReq=i;say('BOX BOX — '+TY[i].n+' tyres, pitting at end of lap')}}
 function gapTo(a,b){return Math.abs(a.prog-b.prog)*T.ds/220}
 const MENUS={root:{t:'MENU',o:[['PIT STOP','pit'],['POWER','pow'],['VIEW','view']]},
@@ -410,25 +416,17 @@ cap('DRS badge: grey = off \u00b7 amber = ready, hold SPACE \u00b7 green = open 
 function crashScr(){if(clock<P.crash+.8)return;settle();g.fillStyle='rgba(30,0,0,.8)';g.fillRect(0,0,W,H);tx('CRASHED',W/2,H/2-60,48,'#ff453a','center',1);tx('Contact with '+P.cr.by+' on lap '+P.cr.lap+' \u2014 running P'+P.cr.pos,W/2,H/2-20,16,'#fff','center');
 tx((FL.m==3||FL.m==5?'':'R \u2014 restart race     ')+'ENTER \u2014 '+(FL.m==5?'race debrief':FL.m==3&&FL.round<2?'next round':'continue'),W/2,H/2+20,16,'#ffd60a','center',1);tx('C \u2014 copy result to share',W/2,H/2+44,12,'#7df9ff','center');if(FL.m==3||FL.m==5)champTbl(W/2-110,H/2+80)}
 let radT=0,rf={},lp=0;
-function rad(s,c){radioFx();speak(s);msg('\u{1F399} '+s,c||'#7df9ff',5.5);radT=5}
+function rad(s,c){s=s.replace(/\s*\([^)]*(\u2192|SPACE)[^)]*\)/g,'');if(!cfg.radio||!TTS)radioFx();msg('\u{1F399} '+s,c||'#7df9ff',5.5);radT=5}
 function radio(dt){radT-=dt;if(radT>0||P.pit)return;const t=TY[P.tire],left=L-P.prog/T.N,pos=order.indexOf(P)+1,bots=cars.length>1,n=P.stops.length,F=(k,on)=>{const was=rf[k];rf[k]=on;return on&&!was};
 if(plan&&plan.s&&P.lap+1==plan.s&&P.pitReq==null&&!P.pit&&!rf.planDone){rf.planDone=1;P.pitReq=plan.t1;rad('Strategy: box this lap for '+TY[plan.t1].n+' \u2014 stop requested',TY[plan.t1].c);return}
 if(F('fshort',P.fuel<left-.05)){rad(P.eng?'Fuel is short for the race \u2014 switch ENGINE to LEAN (0 \u2192 \u2191 POWER \u2192 \u2190 ENGINE \u2192 \u2190 LEAN)':'Fuel is still short \u2014 lift and coast into the corners','#ff9f0a');return}
-if(F('fspare',P.eng==0&&P.fuel>left+.6)){rad('We have fuel to spare \u2014 you can go back to STANDARD or RICH');return}
 if(F('rain',rainT&&wet<.25&&!t.wet)){rad('Rain is arriving \u2014 think about WET tyres (0 \u2192 \u2190 PIT STOP \u2192 \u2191 WET)','#64b5ff');return}
 if(F('wetTy',wet>.35&&!t.wet&&P.pitReq==null)){rad('Track is wet \u2014 box for WET tyres (0 \u2192 \u2190 PIT STOP \u2192 \u2191 WET)','#64b5ff');return}
 if(F('dryTy',wet<.12&&t.wet&&P.pitReq==null)){rad('Track is drying \u2014 box for slick tyres (0 \u2192 \u2190 PIT STOP \u2192 \u2190 DRY)','#64b5ff');return}
-if(F('cold'+n,P.age<t.wu&&P.v>120&&clock>9)){rad('Tyres are still cold \u2014 grip is low, be gentle for a few seconds','#ffd60a');return}
-if(F('w50'+n,P.wear>.5)){rad('Tyres are at half life','#ffd60a');return}
 if(F('cl1'+n,P.wear>t.cl-.08&&P.pitReq==null)){rad('Tyres are close to falling off \u2014 plan a stop (0 \u2192 \u2190 PIT STOP)','#ff9f0a');return}
 if(F('cl2'+n,P.wear>t.cl&&P.pitReq==null)){rad('Tyres are gone \u2014 BOX BOX! (0 \u2192 \u2190 PIT STOP)','#ff453a');return}
-if(F('batlow',P.ers==2&&P.bat<.05)){rad('Battery is empty \u2014 set ERS to HARVEST (0 \u2192 \u2191 POWER \u2192 \u2191 ERS \u2192 \u2190 HARVEST)');return}
-if(F('batfull',P.ers==0&&P.bat>.95)){rad('Battery is full \u2014 try DEPLOY for extra speed (0 \u2192 \u2191 POWER \u2192 \u2191 ERS \u2192 \u2192 DEPLOY)');return}
 if(F('final',P.lap+1==L&&P.lap>=0)){rad('Final lap \u2014 bring it home, no mistakes','#32d74b');return}
-if(bots){const a=order[pos-2],b=order[pos];
-if(lp&&pos!=lp&&clock>10){rad(pos<lp?'Position gained \u2014 P'+pos:'Lost a place \u2014 P'+pos,pos<lp?'#32d74b':'#ff9f0a');lp=pos;return}lp=pos;
-if(F('ahead',a&&gapTo(a,P)<.9)){rad('Car ahead ('+a.name+(a.pers?', '+a.pers.toLowerCase():'')+') is in range \u2014 use DRS on the straight (hold SPACE)');return}
-if(F('behind',b&&gapTo(b,P)<.8)){rad('Car behind ('+b.name+(b.pers?', '+b.pers.toLowerCase():'')+') is within a second \u2014 defend your line');return}}}
+}
 let AC=null,snd=true,AU={},sGear=0,sLights=0,sPit=0,sDrs=0,sCr=0;
 function initAudio(){if(AC||typeof AudioContext=='undefined')return;try{AC=new AudioContext();buildAudio()}catch(e){AC=null}}
 function buildAudio(){const c=AC,mg=c.createGain();mg.gain.value=.55;mg.connect(c.destination);AU.m=mg;
@@ -671,5 +669,5 @@ tx('[N]  TIME OF DAY: '+['DAY','DUSK','NIGHT'][sel.n]+'          [S]  SOUND: '+(
 tx('[C] CAR SETUP    [T] TRACK EDITOR    [B] BEGINNER HELP: '+(help?'ON':'OFF')+'    [I] INFO',x,y+78,15,'#7df9ff','left',1);tx('[P] PROFILE    [G] SETTINGS    [J] TUTORIAL',x,y+96,15,'#ffd60a','left',1);tx('ENTER \u2014 '+(sel.m==6?'JOIN LOBBY':'START'),x,y+116,20,'#32d74b','left',1);
 ['W/\u2191 gas \u00b7 S/\u2193 brake \u00b7 A D/\u2190 \u2192 steer \u00b7 SPACE DRS \u00b7 0 voice \u00b7 9 menu \u00b7 V view \u00b7 H help \u00b7 Y replay \u00b7 M mute \u00b7 P pause','Gamepad works too. Any contact with another car ends your race. Press I for the full guide \u00b7 Ctrl+V imports a shared track code.'].forEach((s,i)=>tx(s,x,y+150+i*20,12,'#8a93a6'));
 const b=T.bb,s=Math.min(360/b[2],300/b[3]);g.save();g.translate(Math.min(W-220,x+640),240);g.scale(s,s);g.translate(-b[0]-b[2]/2,-b[1]-b[3]/2);g.lineJoin='round';g.strokeStyle='#e10600';g.lineWidth=14/s;g.stroke(T.path);g.strokeStyle='#2a2d36';g.lineWidth=8/s;g.stroke(T.path);g.restore()}
-let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||.016);last=t;pollPad();if(RP)rpAdv(dt);else if(S=='race'&&!paused)step(dt);if(TTS&&TTS.speaking&&(S!='race'||paused||!snd||!cfg.radio))TTS.cancel();sndUpdate();draw();drawFlash(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||.016);last=t;pollPad();if(RP)rpAdv(dt);else if(S=='race'&&!paused)step(dt);if((talk||sq.length)&&(S!='race'||paused||!snd||!cfg.radio))hush();sndUpdate();draw();drawFlash(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script></body></html>
